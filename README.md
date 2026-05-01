@@ -1,46 +1,60 @@
-Language: Python
-ENV: Docker
-TECHNIQUES: ChromaDB, fastapi, Langgraph, Streamlit
+**Language:** Python
+**Environment:** Docker
+**Stack:** FastAPI, LangGraph, ChromaDB, Streamlit
+
+---
 
 ## Architecture
 
-This project is separated into 4 distinct layers:
+I’ve structured the project into four layers to keep things modular and easier to reason about:
 
-1. **Frontend (Streamlit)**: Complete control over LLM provider, embedding model, and retrieval parameters dynamically per session.
+1. **Frontend (Streamlit)**
+   The UI allows dynamic control over the LLM provider, embedding model, and retrieval parameters on a per-session basis. No redeploys needed for experimentation.
 
-2. **API Layer (FastAPI)**: Exposes endpoints for chat (with streaming support), document upload, and configuration.
+2. **API Layer (FastAPI)**
+   Acts as the interface for everything—chat (with streaming), document uploads, and runtime configuration.
 
-3. **Core Orchestration (LangGraph)**: Stateful graph managing routing between RAG flows, Tool execution, chat history and standard Response Generation.
+3. **Core Orchestration (LangGraph)**
+   Handles the main logic using a stateful graph. It routes between RAG flows, tool execution, maintains chat history, and manages response generation.
 
-4. **Data Layer (ChromaDB)**: Choose this as this was preferred vector db by the organisation's current project.
+5. **Data Layer (ChromaDB)**
+   Used as the vector store. Chosen mainly because it aligns with the existing stack used in the organization’s current project.
 
+---
 
 ## Setup & Running
 
-Docker Python Image used (small size)
-**Python 3.12 slim**
+The project runs in Docker using a lightweight Python base image.
 
-### 1. Configure Environment variables
-Copy the `.env.example` file to `.env` and fill out your keys:
+**Base Image:** Python 3.12 slim
+
+### 1. Configure environment variables
+
+Copy the example file and add your keys:
 
 ```bash
 cp .env.example .env
 ```
 
-### 2. Run with Docker Compose
+### 2. Start the application
+
 ```bash
 docker-compose up --build
 ```
 
+Once everything is up:
 
-- **FastAPI Backend:** http://localhost:8000/api
-- **Streamlit Frontend:** http://localhost:8501
+* FastAPI backend → [http://localhost:8000/api](http://localhost:8000/api)
+* Streamlit frontend → [http://localhost:8501](http://localhost:8501)
 
-### 3. Usage & Sample Requests
+---
 
-#### Testing Locally without UI (Direct API usage)
+## Usage (API Only)
 
-**Upload Document**
+You can interact directly with the backend without using the UI.
+
+### Upload a document
+
 ```bash
 curl -X POST "http://localhost:8000/api/upload?session_id=my_test" \
   -H "accept: application/json" \
@@ -48,7 +62,8 @@ curl -X POST "http://localhost:8000/api/upload?session_id=my_test" \
   -F "file=@/path/to/your/file.txt"
 ```
 
-**Set Session Config dynamically**
+### Update session configuration
+
 ```bash
 curl -X POST "http://localhost:8000/api/config" \
   -H "Content-Type: application/json" \
@@ -66,17 +81,27 @@ curl -X POST "http://localhost:8000/api/config" \
 }'
 ```
 
-**Chat Stream endpoint**
+### Chat (streaming endpoint)
+
 ```bash
 curl -X POST "http://localhost:8000/api/chat" \
   -H "Content-Type: application/json" \
   -d '{"session_id": "my_test", "message": "Search the web for todays weather."}'
 ```
 
+---
+
 ## Supported LLMs
-- **OpenAI:** `gpt-4o`, `gpt-4o-mini`, `gpt-4.1-mini` relying on gpt family of its easy to access and more usability
 
-## Supported vector model
-- **OpenAI:** "text-embedding-3-small" # cheap in openai's list of text embedding models.
+* **OpenAI:** `gpt-4o`, `gpt-4o-mini`, `gpt-4.1-mini`
+  Sticking with the GPT family mainly for accessibility, stability, and ease of integration.
 
-- **HuggingFace:** "all-MiniLM-L6-v2" # for its small size and faster infrence, although there are methods we can use to inference and qunatize bigger models but sticked to this model.
+---
+
+## Embedding Models
+
+* **OpenAI:** `text-embedding-3-small`
+  Chosen for its low cost and solid performance for general RAG use cases.
+
+* **HuggingFace:** `all-MiniLM-L6-v2`
+  Lightweight and fast for local inference. There are options to quantize and run larger models, but this strikes a good balance for now.

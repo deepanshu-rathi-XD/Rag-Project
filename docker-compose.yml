@@ -1,0 +1,31 @@
+services:
+
+  api:
+    build: .
+    command: uvicorn src.app.main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - chroma_data:/app/chroma_db
+    env_file:
+      - .env
+
+  frontend:
+    build: .
+    command: streamlit run frontend/app.py --server.port 8501 --server.address 0.0.0.0
+    ports:
+      - "8501:8501"
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    depends_on:
+      - api
+
+volumes:
+  chroma_data:
+
+networks:
+  RAG-Network:
+    driver: bridge
